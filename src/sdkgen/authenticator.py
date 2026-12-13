@@ -4,12 +4,13 @@ import urllib.parse
 from typing import List, Optional
 
 import requests
+from pydantic import ValidationError
 from requests import Session, Response
 from requests.auth import AuthBase
 
 from .access_token import AccessToken
 from .credentials import HttpBasic, HttpBearer, ApiKey, OAuth2, Anonymous, CredentialsInterface
-from .exceptions import InvalidAccessTokenException, InvalidCredentialsException
+from .exceptions import AccessTokenRequestException, InvalidAccessTokenException, InvalidCredentialsException
 from .token_store import MemoryTokenStore, TokenStoreInterface
 
 
@@ -99,7 +100,10 @@ class OAuth2Authenticator(AuthenticatorInterface):
         if state:
             parameters["state"] = state
 
-        return self.credentials.authorization_url + "?" + urllib.parse.urlencode(parameters)
+        url = urllib.parse.urlsplit(self.credentials.authorization_url)
+        query = "&".join(filter(None, [url.query, urllib.parse.urlencode(parameters)]))
+
+        return urllib.parse.urlunsplit(url._replace(query=query))
 
     def fetch_access_token_by_code(self, code: str) -> AccessToken:
         credentials = HttpBasic(self.credentials.client_id, self.credentials.client_secret)
@@ -113,7 +117,7 @@ class OAuth2Authenticator(AuthenticatorInterface):
             "code": code,
         }
 
-        response = self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
+        response = self.request_token(credentials, headers, data)
 
         return self.parse_token_response(response)
 
@@ -131,7 +135,7 @@ class OAuth2Authenticator(AuthenticatorInterface):
         if self.scopes:
             data["scope"] = " ".join(self.scopes)
 
-        response = self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
+        response = self.request_token(credentials, headers, data)
 
         return self.parse_token_response(response)
 
@@ -147,7 +151,7 @@ class OAuth2Authenticator(AuthenticatorInterface):
             "refresh_token": refresh_token,
         }
 
-        response = self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
+        response = self.request_token(credentials, headers, data)
 
         token = self.parse_token_response(response)
 
@@ -173,12 +177,24 @@ class OAuth2Authenticator(AuthenticatorInterface):
 
         return self.fetch_access_token_by_client_credentials().access_token
 
+    def request_token(self, credentials: CredentialsInterface, headers: dict, data: dict) -> Response:
+        try:
+            return self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
+        except requests.RequestException as e:
+            raise AccessTokenRequestException("Could not request access token: " + str(e)) from e
+
     def parse_token_response(self, response: Response) -> AccessToken:
         if response.status_code != 200:
             raise InvalidAccessTokenException(
                 "Could not obtain access token, received a non successful status code: " + str(response.status_code))
 
-        token = AccessToken.model_validate_json(json_data=response.content)
+        try:
+            token = AccessToken.model_validate_json(json_data=response.content)
+        except ValidationError as e:
+            raise InvalidAccessTokenException("Could not parse access token response: " + str(e)) from e
+
+        if not token.access_token:
+            raise InvalidAccessTokenException("The token response contains no access token")
 
         # persist an absolute timestamp, otherwise the token would never expire
         expires_in = token.get_expires_in_timestamp()
