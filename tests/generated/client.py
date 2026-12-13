@@ -4,6 +4,7 @@ https://sdkgen.app
 """
 
 import datetime
+import pydantic
 import requests
 import sdkgen
 from pydantic import TypeAdapter
@@ -11,6 +12,7 @@ from requests import RequestException
 from typing import List
 from typing import Dict
 from typing import Any
+from typing import Optional
 from urllib.parse import parse_qsl
 from .product_tag import ProductTag
 

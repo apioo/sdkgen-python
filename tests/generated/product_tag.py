@@ -4,6 +4,7 @@ https://sdkgen.app
 """
 
 import datetime
+import pydantic
 import requests
 import sdkgen
 from pydantic import TypeAdapter
@@ -11,6 +12,7 @@ from requests import RequestException
 from typing import List
 from typing import Dict
 from typing import Any
+from typing import Optional
 from urllib.parse import parse_qsl
 from .binary_exception import BinaryException
 from .form_exception import FormException
@@ -27,7 +29,7 @@ class ProductTag(sdkgen.TagAbstract):
         super().__init__(http_client, parser)
 
 
-    def get_all(self, start_index: int, count: int, search: str) -> TestResponse:
+    def get_all(self, start_index: Optional[int] = None, count: Optional[int] = None, search: Optional[str] = None) -> TestResponse:
         """
         Returns a collection
         """
@@ -58,6 +60,8 @@ class ProductTag(sdkgen.TagAbstract):
 
             statusCode = response.status_code
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -96,6 +100,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise TestResponseException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -130,6 +136,8 @@ class ProductTag(sdkgen.TagAbstract):
 
             statusCode = response.status_code
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -164,6 +172,8 @@ class ProductTag(sdkgen.TagAbstract):
 
             statusCode = response.status_code
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -196,6 +206,8 @@ class ProductTag(sdkgen.TagAbstract):
 
             statusCode = response.status_code
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -234,6 +246,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise BinaryException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -272,6 +286,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise FormException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -310,6 +326,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise JsonException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -348,6 +366,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise MultipartException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -386,6 +406,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise TextException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
@@ -424,6 +446,8 @@ class ProductTag(sdkgen.TagAbstract):
                 raise XmlException(data)
 
             raise sdkgen.UnknownStatusCodeException('The server returned an unknown status code: ' + str(statusCode))
+        except (pydantic.ValidationError, requests.exceptions.JSONDecodeError) as e:
+            raise sdkgen.ParserException('The server returned an invalid response: ' + str(e))
         except RequestException as e:
             raise sdkgen.ClientException('An unknown error occurred: ' + str(e))
 
