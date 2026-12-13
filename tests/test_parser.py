@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from src.sdkgen import Parser
+from sdkgen import Parser
 from tests.generated.test_object import TestObject
 
 

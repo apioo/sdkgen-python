@@ -1,7 +1,7 @@
 import time
 import unittest
 
-from src.sdkgen.access_token import AccessToken
+from sdkgen.access_token import AccessToken
 from tests.generated.test_request import TestRequest
 
 

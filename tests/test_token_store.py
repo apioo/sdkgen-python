@@ -1,7 +1,7 @@
 import unittest
 
-from src.sdkgen import MemoryTokenStore
-from src.sdkgen.access_token import AccessToken
+from sdkgen import MemoryTokenStore
+from sdkgen.access_token import AccessToken
 
 
 class TestTokenStore(unittest.TestCase):
