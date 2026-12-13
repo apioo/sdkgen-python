@@ -60,7 +60,8 @@ class Parser:
         if t is int:
             return str(value)
         elif t is float:
-            return str(value)
+            # whole floats are written without a fraction i.e. "13" instead of "13.0"
+            return str(int(value)) if value.is_integer() else str(value)
         elif t is bool:
             return "1" if value else "0"
         elif t is str:
@@ -72,6 +73,8 @@ class Parser:
             return value.isoformat() + ("Z" if value.tzinfo is None else "")
         elif t is datetime.time:
             return value.isoformat()
+        elif t is list or t is tuple:
+            return ",".join(cls.to_string(entry) for entry in value)
         else:
             return ""
 
