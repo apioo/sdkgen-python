@@ -17,3 +17,4 @@ from .exceptions import InvalidCredentialsException
 from .parser import Parser
 from .token_store import TokenStoreInterface
 from .token_store import MemoryTokenStore
+from .token_store import FileTokenStore
