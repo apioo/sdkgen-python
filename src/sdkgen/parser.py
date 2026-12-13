@@ -1,5 +1,6 @@
 import string
 import datetime
+from urllib.parse import quote
 
 
 class Parser:
@@ -33,7 +34,7 @@ class Parser:
                 name = part[1:len(part) - 1]
 
             if name in parameters:
-                part = cls.to_string(parameters[name])
+                part = quote(cls.to_string(parameters[name]), safe="!$&'()*+,;=:@")
 
             result.append(part)
 
@@ -47,7 +48,7 @@ class Parser:
                 continue
 
             if struct_names and name in struct_names:
-                result = result | cls.query(value.model_dump())
+                result = result | cls.query(value.model_dump(by_alias=True))
             else:
                 result[name] = cls.to_string(value)
 
@@ -67,7 +68,8 @@ class Parser:
         elif t is datetime.date:
             return value.isoformat()
         elif t is datetime.datetime:
-            return value.isoformat() + "Z"
+            # a value without timezone is treated as UTC
+            return value.isoformat() + ("Z" if value.tzinfo is None else "")
         elif t is datetime.time:
             return value.isoformat()
         else:
