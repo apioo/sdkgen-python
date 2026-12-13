@@ -15,7 +15,10 @@ class AccessToken(BaseModel):
         now = time.time()
 
         expires_in = self.expires_in
-        if self.expires_in < 529196400:
+        if expires_in is None:
+            return None
+
+        if expires_in < 529196400:
             expires_in = now + expires_in
 
         return expires_in
