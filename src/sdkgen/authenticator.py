@@ -55,7 +55,11 @@ class ApiKeyAuthenticator(AuthenticatorInterface):
         self.credentials = credentials
 
     def __call__(self, request):
-        request.headers[self.credentials.name] = self.credentials.token
+        if self.credentials.in_ == "query":
+            request.prepare_url(request.url, {self.credentials.name: self.credentials.token})
+        else:
+            request.headers[self.credentials.name] = self.credentials.token
+
         return request
 
 
@@ -88,9 +92,9 @@ class OAuth2Authenticator(AuthenticatorInterface):
             parameters["redirect_uri"] = redirect_url
 
         if scopes:
-            parameters["scope"] = ",".join(scopes)
+            parameters["scope"] = " ".join(scopes)
         elif self.scopes:
-            parameters["scope"] = ",".join(self.scopes)
+            parameters["scope"] = " ".join(self.scopes)
 
         if state:
             parameters["state"] = state
@@ -125,14 +129,14 @@ class OAuth2Authenticator(AuthenticatorInterface):
         }
 
         if self.scopes:
-            data["scope"] = ",".join(self.scopes)
+            data["scope"] = " ".join(self.scopes)
 
         response = self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
 
         return self.parse_token_response(response)
 
     def fetch_access_token_by_refresh(self, refresh_token: str) -> AccessToken:
-        credentials = HttpBearer(self.get_access_token(False, 0))
+        credentials = HttpBasic(self.credentials.client_id, self.credentials.client_secret)
 
         headers = {
             "Accept": "application/json",
@@ -145,22 +149,29 @@ class OAuth2Authenticator(AuthenticatorInterface):
 
         response = self.new_http_client(credentials).post(self.credentials.token_url, headers=headers, data=data)
 
-        return self.parse_token_response(response)
+        token = self.parse_token_response(response)
+
+        # keep the refresh token in case the server does not issue a new one
+        if not token.refresh_token:
+            token.refresh_token = refresh_token
+            self.token_store.persist(token)
+
+        return token
 
     def get_access_token(self, automatic_refresh: bool = True, expire_threshold: int = EXPIRE_THRESHOLD) -> str:
         timestamp = time.time()
 
-        access_token = self.credentials.token_store.get()
-        if not access_token or access_token.get_expires_in_timestamp() < timestamp:
-            access_token = self.fetch_access_token_by_client_credentials()
+        access_token = self.token_store.get()
+        if access_token and access_token.access_token:
+            # a token without expiration is valid until the server rejects it
+            expires_in = access_token.get_expires_in_timestamp()
+            if expires_in is None or expires_in > (timestamp + expire_threshold):
+                return access_token.access_token
 
-        if access_token.get_expires_in_timestamp() > (timestamp + expire_threshold):
-            return access_token.access_token
+            if automatic_refresh and access_token.refresh_token:
+                return self.fetch_access_token_by_refresh(access_token.refresh_token).access_token
 
-        if automatic_refresh and access_token.refresh_token:
-            access_token = self.fetch_access_token_by_refresh(access_token.refresh_token)
-
-        return access_token.access_token
+        return self.fetch_access_token_by_client_credentials().access_token
 
     def parse_token_response(self, response: Response) -> AccessToken:
         if response.status_code != 200:
@@ -168,6 +179,11 @@ class OAuth2Authenticator(AuthenticatorInterface):
                 "Could not obtain access token, received a non successful status code: " + str(response.status_code))
 
         token = AccessToken.model_validate_json(json_data=response.content)
+
+        # persist an absolute timestamp, otherwise the token would never expire
+        expires_in = token.get_expires_in_timestamp()
+        if expires_in is not None:
+            token.expires_in = int(expires_in)
 
         self.token_store.persist(token)
 
